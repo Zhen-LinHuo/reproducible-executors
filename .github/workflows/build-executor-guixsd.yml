@@ -69,6 +69,16 @@ jobs:
       # Guix System images need /run writable (activation creates
       # /run/current-system symlink there at boot) and /tmp writable
       # (TMPDIR for builds). Podman's default tmpfs mounts cover both.
+    env:
+      # The image's tools live in the Guix system profile, and the container's
+      # default PATH is /usr/local/sbin:...:/bin — which holds ONLY the tools
+      # inject.py links into /bin (35 of them: tail, tee, sleep, sed, awk...).
+      # Everything else Guix installs is invisible until the profile is on
+      # PATH: diff, cmp, seq, dirname, basename, patch, make, uv, gh, gcc.
+      # Two separate failures were both this: `seq: command not found` and
+      # `diff: command not found`. Set it once at job level rather than
+      # rediscovering it per step.
+      PATH: /run/current-system/profile/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     steps:
       - name: Checkout
         uses: actions/checkout@v4
