@@ -1,0 +1,174 @@
+# Build the documentation site on every change, publish it on every push to
+# master.
+#
+# Two layers lock the build, as everywhere else in this fleet:
+#   guix  locks the environment — python, mkdocs, the Material theme, from guix.scm
+#   make  knows the steps           — `make site`, `make check`
+# CI therefore builds with the files a developer builds with; nothing about the
+# site lives only in this workflow.
+#
+# The job runs inside this repository's own executor image: the documentation
+# for the image is built by the image. That is a second, independent check that
+# the image works — if it cannot run mkdocs, the site does not publish.
+name: docs
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'docs/**'
+      - 'mkdocs.yml'
+      - 'guix.scm'
+      - 'Makefile'
+      - 'executor/guixsd/config.scm'   # docs/toolchain.md is generated from it
+      - '.github/workflows/docs.yml'
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # gh-deploy pushes to the gh-pages branch
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      # Pinned to the image this repository builds: the docs are built by the
+      # thing they document. Bump the tag together with VERSION.
+      image: ghcr.io/zhen-linhuo/reproducible-executors/executor-guixsd:v0.2.3
+      options: --privileged
+    steps:
+      - name: put the system profile on PATH (must precede checkout)
+        run: echo "/run/current-system/profile/bin" >> "$GITHUB_PATH"
+
+      - name: TLS trust and workspace ownership (must precede checkout)
+        run: |
+          {
+            echo "SSL_CERT_FILE=/run/current-system/profile/etc/ssl/certs/ca-certificates.crt"
+            echo "SSL_CERT_DIR=/run/current-system/profile/etc/ssl/certs"
+            echo "CURL_CA_BUNDLE=/run/current-system/profile/etc/ssl/certs/ca-certificates.crt"
+            echo "GIT_SSL_CAINFO=/run/current-system/profile/etc/ssl/certs/ca-certificates.crt"
+            echo "GIT_CONFIG_COUNT=1"
+            echo "GIT_CONFIG_KEY_0=safe.directory"
+            echo "GIT_CONFIG_VALUE_0=*"
+          } >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+
+      - name: restore the Guix store across runs
+        # The container is disposable: /gnu/store starts empty every time, and
+        # mkdocs is a few hundred MiB of closure.
+        uses: actions/cache@v4
+        with:
+          path: |
+            /gnu/store
+            /var/guix
+            /root/.cache/guix/checkouts
+          key: docs-${{ hashFiles('guix.scm', '.guix/channels.scm') }}
+          restore-keys: |
+            docs-
+
+      - name: authorise the official substitute keys
+        run: |
+          for key in /run/current-system/profile/share/guix/*.pub /gnu/store/*-guix-*/share/guix/*.pub; do
+            [ -f "$key" ] || continue
+            guix archive --authorize < "$key" && echo "authorised: $(basename "$key")"
+          done
+
+      - name: start guix-daemon
+        run: |
+          /run/current-system/profile/bin/guix-daemon \
+            --build-users-group=guixbuild \
+            --substitute-urls="https://bordeaux.guix.gnu.org https://ci.guix.gnu.org" \
+            </dev/null >/var/log/guix-daemon.log 2>&1 &
+          for ((i=0; i<60; i++)); do
+            [ -S /var/guix/daemon-socket/socket ] && break
+            sleep 1
+          done
+          guix describe >/dev/null
+
+      - name: gates
+        # The generated toolchain page must match the recipe, and the recipe
+        # must still yield its special-files list. Both are cheap and both have
+        # caught real drift.
+        run: timeout 900 make check
+
+      - name: build the site
+        run: timeout 1800 guix shell -D -f guix.scm -- make site
+
+      - name: upload the site as an artifact
+        # So a pull request can be inspected without publishing over the live
+        # site: the deploy job only runs on master.
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site/
+          retention-days: 7
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/zhen-linhuo/reproducible-executors/executor-guixsd:v0.2.3
+      options: --privileged
+    steps:
+      - name: put the system profile on PATH (must precede checkout)
+        run: echo "/run/current-system/profile/bin" >> "$GITHUB_PATH"
+
+      - name: TLS trust and workspace ownership (must precede checkout)
+        run: |
+          {
+            echo "SSL_CERT_FILE=/run/current-system/profile/etc/ssl/certs/ca-certificates.crt"
+            echo "SSL_CERT_DIR=/run/current-system/profile/etc/ssl/certs"
+            echo "CURL_CA_BUNDLE=/run/current-system/profile/etc/ssl/certs/ca-certificates.crt"
+            echo "GIT_SSL_CAINFO=/run/current-system/profile/etc/ssl/certs/ca-certificates.crt"
+            echo "GIT_CONFIG_COUNT=1"
+            echo "GIT_CONFIG_KEY_0=safe.directory"
+            echo "GIT_CONFIG_VALUE_0=*"
+          } >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+
+      - name: restore the Guix store across runs
+        uses: actions/cache@v4
+        with:
+          path: |
+            /gnu/store
+            /var/guix
+            /root/.cache/guix/checkouts
+          key: docs-${{ hashFiles('guix.scm', '.guix/channels.scm') }}
+          restore-keys: |
+            docs-
+
+      - name: authorise the official substitute keys
+        run: |
+          for key in /run/current-system/profile/share/guix/*.pub /gnu/store/*-guix-*/share/guix/*.pub; do
+            [ -f "$key" ] || continue
+            guix archive --authorize < "$key" && echo "authorised: $(basename "$key")"
+          done
+
+      - name: start guix-daemon
+        run: |
+          /run/current-system/profile/bin/guix-daemon \
+            --build-users-group=guixbuild \
+            --substitute-urls="https://bordeaux.guix.gnu.org https://ci.guix.gnu.org" \
+            </dev/null >/var/log/guix-daemon.log 2>&1 &
+          for ((i=0; i<60; i++)); do
+            [ -S /var/guix/daemon-socket/socket ] && break
+            sleep 1
+          done
+          guix describe >/dev/null
+
+      - name: publish to GitHub Pages
+        # gh-deploy writes the built site to the gh-pages branch; GitHub Pages
+        # serves that branch. No extra token: the job's own GITHUB_TOKEN has
+        # contents: write, and the checkout's origin already carries it.
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          guix shell -D -f guix.scm -- mkdocs gh-deploy --force --strict

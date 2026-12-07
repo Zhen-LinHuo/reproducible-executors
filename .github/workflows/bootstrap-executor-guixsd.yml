@@ -300,6 +300,59 @@ jobs:
           podman stop exec-smoke && podman rm exec-smoke
           echo "=== executor image verified (OS + injected /bin + /lib64 + LD_LIBRARY_PATH) ==="
 
+      - name: Verify the job toolchain
+        # The toolchain half of the image, probed the same way as
+        # build-executor-guixsd.yml's "Verify image" step: run each tool, do not
+        # merely look for its name on PATH — a declared-but-absent package is
+        # exactly what a broken recipe looks like.
+        run: |
+          podman run -d --name tc-smoke --entrypoint tail localhost/guix:latest -f /dev/null
+          sleep 2
+          for probe in \
+            "make --version|GNU Make" \
+            "guile --version|Guile" \
+            "guix --version|guix" \
+            "uv --version|uv" \
+            "node --version|v" \
+            "npm --version|." \
+            "gcc --version|gcc" \
+            "g++ --version|g++" \
+            "cc --version|cc" \
+            "jq --version|jq" \
+            "gh --version|gh" \
+            "rg --version|ripgrep" \
+            "ssh -V|OpenSSH" \
+            "rsync --version|rsync" \
+            "shellcheck --version|ShellCheck" \
+            "autoconf --version|autoconf" \
+            "automake --version|automake" \
+            "libtool --version|libtool" \
+          ; do
+            cmd=${probe%%|*}
+            want=${probe##*|}
+            out=$(podman exec tc-smoke /bin/sh -lc "$cmd" 2>&1 | head -1) || {
+              echo "FATAL: $cmd failed inside the image: $out"
+              podman rm -f tc-smoke; exit 1; }
+            case "$out" in
+              *"$want"*) echo "tool OK: $cmd -> $out" ;;
+              *) echo "FATAL: $cmd printed '$out', expected '$want'"
+                 podman rm -f tc-smoke; exit 1 ;;
+            esac
+          done
+          # pip/pip3 are excluded from this probe deliberately: they ship
+          # inside the `python` package (profile/bin/pip3 links into
+          # python-3.x/bin), so they exist whenever python does. virtualenv is
+          # the honest probe for the python-virtualenv package we dropped.
+          for absent in virtualenv cmake pnpm cargo go dotnet; do
+            if podman exec tc-smoke /bin/sh -lc "command -v $absent" >/dev/null 2>&1; then
+              echo "FATAL: $absent is present but the recipe excludes it"
+              podman rm -f tc-smoke; exit 1
+            fi
+          done
+          echo "excluded tools absent: OK (virtualenv/cmake/pnpm/cargo/go/dotnet)"
+          podman stop tc-smoke && podman rm tc-smoke
+          echo "=== job toolchain verified ==="
+
       - name: Log in to GHCR
         uses: docker/login-action@v3
         with:

@@ -1,11 +1,18 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Docs](https://img.shields.io/badge/docs-zhen--linhuo.github.io%2Freproducible--executors-blue)](https://zhen-linhuo.github.io/reproducible-executors/)
 [![GitHub stars](https://img.shields.io/github/stars/Zhen-LinHuo/reproducible-executors)](https://github.com/Zhen-LinHuo/reproducible-executors/stargazers)
-[![GitHub last commit](https://img.shields.io/github/last-commit/Zhen-LinHuo/reproducible-executors)](https://github.com/Zhen-LinHuo/reproducible-executors/commits/main)
+[![GitHub last commit](https://img.shields.io/github/last-commit/Zhen-LinHuo/reproducible-executors)](https://github.com/Zhen-LinHuo/reproducible-executors/commits/master)
 
 # Reproducible CI Executors
 
 A declarative **job executor** image (NOT a runner) built with Guix System, for
 reproducible and auditable CI build environments.
+
+**Documentation:** <https://zhen-linhuo.github.io/reproducible-executors/>
+
+If you only read one page, read
+[Using the image](https://zhen-linhuo.github.io/reproducible-executors/using-it/) —
+it has the two setup steps every job needs and the failure modes they prevent.
 
 ## What this is
 
@@ -20,14 +27,44 @@ There is exactly **one image**: `executor-guixsd`.
 
 ```
 ghcr.io/zhen-linhuo/reproducible-executors/executor-guixsd:latest
-ghcr.io/zhen-linhuo/reproducible-executors/executor-guixsd:v0.2.0
+ghcr.io/zhen-linhuo/reproducible-executors/executor-guixsd:v0.2.3
 ghcr.io/zhen-linhuo/reproducible-executors/executor-guixsd:sha-<commit>
 ```
 
 Its toolchain is declared in `executor/guixsd/config.scm` and nothing else:
-`guix`, `podman`, `python3`, `git`, `git-lfs`, `node`, `bash`, `gcc`
-(libstdc++/libgcc_s for host externals), `guile`, `pkg-config`, `which`,
-`curl`, `wget`.
+`guix`, `make`, `uv`, `python3`, `node`, `git`, `git-lfs`, `gcc-toolchain`,
+`guile`, `pkg-config`, `jq`, `github-cli`, `ripgrep`, `openssh`, `rsync`,
+`shellcheck`, `autoconf`, `automake`, `libtool`, `podman`, `bash`, `curl`,
+`wget`.
+
+The exact list, with versions generated from the recipe, is
+[`docs/toolchain.md`](docs/toolchain.md).
+
+### What it provides, and what it deliberately does not
+
+The image is a **general** CI job environment, and it is published publicly, so
+a single rule decides what goes in: **everything it resolves comes from official
+Guix, and a language enters only when Guix itself completes that language's
+dependency resolution.** Concretely:
+
+| In the image | Why |
+|:--|:--|
+| **C / C++** — `gcc-toolchain`, `make`, the autotools, `pkg-config` | Guix *is* the package manager here; nothing else is needed |
+| **Python** — `python`, `uv` | Guix carries the common stack; `uv.lock` pins the deep ML trees it does not package |
+| **Node** — `node` (with `npm`, `npx`, `corepack`) | Guix carries the build system; no extra manager is required |
+| **Guile** — `guile`, `guix` | the automation layer *is* Guile and `guix` |
+
+| Not in the image | Why not |
+|:--|:--|
+| `pip`, `virtualenv` | `uv` is the one supported way to lock a Python environment |
+| `cmake` | Guix plus `make` covers the build; it costs 315 MiB |
+| `pnpm` | it lives in the `capsa` channel; this image resolves official Guix only |
+| `cargo`, `rustc`, `go`, `dotnet`, `java`, `ruby`, `php` | each project declares what it needs in its own `guix.scm` / `channels.scm` |
+
+A project that needs an excluded tool gets it from its own manifest or channel,
+so the image stays small and honest and the project stays explicit. See
+[`docs/using-it.md`](docs/using-it.md) for how to do that for `pnpm`, and for
+the two setup steps (`PATH` and TLS trust) every job needs.
 
 ## Why it exists
 
@@ -100,12 +137,16 @@ yet) or to recover from a broken image; a successful bootstrap chains
 podman pull ghcr.io/zhen-linhuo/reproducible-executors/executor-guixsd:latest
 
 podman run --rm -v "$PWD":/workspace -w /workspace \
-  ghcr.io/zhen-linhuo/reproducible-executors/executor-guixsd:latest \
-  /run/current-system/profile/bin/guix --version
+  --entrypoint /run/current-system/profile/bin/bash \
+  ghcr.io/zhen-linhuo/reproducible-executors/executor-guixsd:latest -lc \
+  'make check'
 ```
 
 Inside a CI job the image is used as the job's `container:`, so every `run:`
-step executes in this environment.
+step executes in this environment. Two setup steps are required before anything
+else — putting the system profile on `PATH`, and pointing TLS at Guix's CA
+bundle — plus a note on `--privileged` when the job builds. All three, with a
+worked example, are in [`docs/using-it.md`](docs/using-it.md).
 
 ## Building locally
 
@@ -130,15 +171,19 @@ podman run --rm --entrypoint /run/current-system/profile/bin/guix localhost/guix
 reproducible-executors/
 ├── executor/guixsd/
 │   ├── config.scm                  # the whole image, declaratively
-│   ├── manifest.scm                # job toolchain for `guix shell -m`
+│   ├── manifest.scm                # the same toolchain for `guix shell -m`
 │   ├── extract-special-files.scm   # config.scm → TSV (single source)
+│   ├── report-toolchain.scm        # config.scm → docs/toolchain.md (single source)
 │   ├── inject.py                   # raw tarball → runnable image (deterministic)
 │   └── VERSION                     # image version
 ├── .guix/channels.scm              # pinned Guix channel + introduction
 ├── .github/workflows/
 │   ├── build-executor-guixsd.yml   # regular: build inside the image itself
-│   └── bootstrap-executor.yml      # manual: first build / recovery
-├── docs/substitute-sources.md      # substitute farms and their order
+│   └── bootstrap-executor-guixsd.yml  # manual: first build / recovery
+├── docs/
+│   ├── using-it.md                 # how a project consumes this image
+│   ├── toolchain.md                # what is inside, generated from the recipe
+│   └── substitute-sources.md       # substitute farms and their order
 ├── AGENTS.md
 └── README.md
 ```

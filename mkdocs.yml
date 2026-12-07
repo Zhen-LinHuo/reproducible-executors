@@ -1,0 +1,53 @@
+site_name: Reproducible CI Executors
+site_description: A declarative, reproducible CI job executor image built with Guix System.
+site_url: https://zhen-linhuo.github.io/reproducible-executors/
+repo_url: https://github.com/Zhen-LinHuo/reproducible-executors
+repo_name: Zhen-LinHuo/reproducible-executors
+edit_uri: edit/master/docs/
+
+# Only the docs/ tree is published. The recipe and the workflows are linked to
+# from the pages rather than rendered: they are source, and a reader who wants
+# them wants them in the repository, with their history.
+docs_dir: docs
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.sections
+    - content.code.copy
+    - search.suggest
+
+nav:
+  - What this is: index.md
+  - Using the image: using-it.md
+  - What is inside: toolchain.md
+  - Substitutes: substitute-sources.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+
+# A generated page carries its own "do not edit" banner; strict mode is on so
+# that a broken internal link fails the build instead of shipping silently.
+strict: true

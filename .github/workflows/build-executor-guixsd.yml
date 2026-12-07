@@ -7,7 +7,7 @@
 # setup here.
 #
 # Triggers
-#   - push to main touching executor/**, .guix/** or this file — the normal path
+#   - push to master touching executor/**, .guix/** or this file — the normal path
 #   - workflow_run after a successful bootstrap-executor — after bootstrapping or
 #     recovery, immediately prove the fresh image can rebuild itself
 #   - workflow_dispatch — manual rebuild / version bumps
@@ -22,7 +22,7 @@ name: build-executor-guixsd
 
 on:
   push:
-    branches: [main]
+    branches: [master]
     paths:
       - 'executor/**'
       - '.guix/**'                                # channel pins change the build
@@ -31,7 +31,7 @@ on:
     # After a bootstrap or a recovery run, rebuild the fresh image with itself.
     workflows: [bootstrap-executor-guixsd]
     types: [completed]
-    branches: [main]
+    branches: [master]
   workflow_dispatch:  # manual rebuild / version bumps
 
 permissions:
@@ -69,7 +69,33 @@ jobs:
       # Guix System images need /run writable (activation creates
       # /run/current-system symlink there at boot) and /tmp writable
       # (TMPDIR for builds). Podman's default tmpfs mounts cover both.
+    env:
+      # NOTES on ordering, both learned the hard way:
+      #
+      # 1. The Guix profile must be on PATH for anything Guix installs (diff,
+      #    cmp, seq, dirname, patch, make, uv, gh, gcc); the container's default
+      #    PATH is /usr/local/sbin:...:/bin, and /bin holds only the 35 tools
+      #    inject.py links there.
+      # 2. Once it is, `actions/checkout` also resolves Guix's git — which then
+      #    needs Guix's CA bundle, because SSL_CERT_FILE is not set yet at that
+      #    point. Setting the CA variables BEFORE checkout is what makes the
+      #    two compatible (this is the shape gradus's docs.yml uses, verified
+      #    green three times).
+      SSL_CERT_FILE: /run/current-system/profile/etc/ssl/certs/ca-certificates.crt
+      SSL_CERT_DIR: /run/current-system/profile/etc/ssl/certs
+      CURL_CA_BUNDLE: /run/current-system/profile/etc/ssl/certs/ca-certificates.crt
+      GIT_SSL_CAINFO: /run/current-system/profile/etc/ssl/certs/ca-certificates.crt
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
     steps:
+      - name: put the system profile on PATH (must precede checkout)
+        # Same shape as gradus's docs.yml, which is green three times over.
+        # The CA variables are job-level env above; this is the half that makes
+        # the Guix tools — diff, cmp, seq, patch, make, uv, gh, gcc — visible
+        # at all. /bin alone has only inject.py's 35 links.
+        run: echo "/run/current-system/profile/bin" >> "$GITHUB_PATH"
+
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -159,6 +185,26 @@ jobs:
             cat /tmp/daemon.log
             exit 1
           fi
+          # A live PID is not a working daemon. The unexplained hang (36 minutes,
+          # zero output, and not one `substitute:` line from the client) is what
+          # a client looks like when it blocks on a socket nobody listens on.
+          # Assert the socket and answer a client call, so a broken daemon fails
+          # here in seconds instead of stalling the Build step.
+          # Bash arithmetic, not `seq`: this image's PATH is the Guix profile
+          # only, and seq/stdbuf are not in it (both died here once).
+          for ((i=0; i<60; i++)); do
+            [ -S /var/guix/daemon-socket/socket ] && break
+            sleep 1
+          done
+          if [ ! -S /var/guix/daemon-socket/socket ]; then
+            echo "FATAL: daemon socket absent after 60s"
+            echo "=== daemon.log ==="; cat /tmp/daemon.log; echo "=== end ==="
+            exit 1
+          fi
+          echo "daemon socket: present"
+          /run/current-system/profile/bin/guix --version >/dev/null \
+            || { echo "FATAL: guix cannot talk to the daemon"; cat /tmp/daemon.log; exit 1; }
+          echo "daemon answers a client call"
 
       - name: Authorize substitutes + generate daemon keypair
         # Stage 1 runs these in "Install Guix" (both REQUIRED, see
@@ -239,12 +285,36 @@ jobs:
           # died; /tmp/daemon.log says WHY (this is the diagnostic the earlier
           # runs structurally could not produce).
           set +e
+          # Tee rather than redirect: a step that says nothing for twenty
+          # minutes is indistinguishable from a hung step, and that is exactly
+          # how this build was read once — the output was in /tmp/build.log
+          # while the live log showed a single line. Keep the file (the store
+          # path is its last line) AND stream it, with timestamps so a stall
+          # is visible as a stall.
+          #
+          # A client blocked on the daemon writes NOTHING, so the build output
+          # alone cannot explain a hang. Tail the daemon log alongside it: the
+          # daemon is where a stuck substitute or a build that cannot start
+          # says so.
+          ( for ((i=1; i<=240; i++)); do
+              sleep 15
+              [ -f /tmp/daemon.log ] || continue
+              echo "--- daemon.log (${i}*15s) ---"
+              tail -5 /tmp/daemon.log
+            done ) &
+          TAILER=$!
+          # No stdbuf: it is absent here. awk with fflush() is enough to keep
+          # the stream unbuffered, and a timestamp per line makes a stall read
+          # as a stall instead of as silence.
           $G time-machine \
             -C .guix/channels.scm \
             --substitute-urls="$SUBS" -- \
             system image -t docker \
-            executor/guixsd/config.scm > /tmp/build.log 2>&1
-          RC=$?
+            executor/guixsd/config.scm 2>&1 \
+          | awk '{ print strftime("[%H:%M:%S] "), $0; fflush() }' \
+          | tee /tmp/build.log
+          RC=${PIPESTATUS[0]}
+          kill "$TAILER" 2>/dev/null || true
           set -e
           echo "=== build.log tail ==="
           tail -40 /tmp/build.log
@@ -255,7 +325,10 @@ jobs:
             exit "$RC"
           fi
           # The store path is the last line of a successful `system image`.
-          STORE_PATH=$(tail -1 /tmp/build.log)
+          # Strip the timestamp this step prefixes onto every line (the awk
+          # tee stage) before using it as a path: a "[HH:MM:SS]  /gnu/store/..."
+          # line is a log line, not a filename.
+          STORE_PATH=$(tail -1 /tmp/build.log | sed 's/^\[[0-9:]*\][[:space:]]*//')
           echo "store path: $STORE_PATH"
           # The store item IS the gzipped docker tarball (~867 MB).
           [ -f "$STORE_PATH" ] || { echo "FATAL: store path is not a file: '$STORE_PATH'"; exit 1; }
@@ -347,8 +420,61 @@ jobs:
             && echo "CA bundle present: OK" || { echo "FATAL: CA bundle missing/short"; "$PODMAN" rm -f bsmoke; exit 1; }
           "$PODMAN" exec bsmoke /bin/sh -c '[ "$(wc -l < /etc/services)" -gt 100 ]' \
             && echo "/etc/services present: OK" || { echo "FATAL: /etc/services missing"; "$PODMAN" rm -f bsmoke; exit 1; }
+          # The job toolchain. A missing tool here fails projects at their own
+          # CI time with an error that names the project, not the image, so
+          # assert each one now, at the place that can fix it.
+          # Every probe runs the tool, not merely `command -v`: a name on PATH
+          # that cannot execute is exactly what a mis-declared package looks
+          # like (see the "which" incident: declared, but not in packages).
+          for probe in \
+            "make --version|GNU Make" \
+            "guile --version|Guile" \
+            "guix --version|guix" \
+            "uv --version|uv" \
+            "node --version|v" \
+            "npm --version|." \
+            "gcc --version|gcc" \
+            "g++ --version|g++" \
+            "cc --version|cc" \
+            "jq --version|jq" \
+            "gh --version|gh" \
+            "rg --version|ripgrep" \
+            "ssh -V|OpenSSH" \
+            "rsync --version|rsync" \
+            "shellcheck --version|ShellCheck" \
+            "autoconf --version|autoconf" \
+            "automake --version|automake" \
+            "libtool --version|libtool" \
+          ; do
+            cmd=${probe%%|*}
+            want=${probe##*|}
+            out=$("$PODMAN" exec bsmoke /bin/sh -lc "$cmd" 2>&1 | head -1) || {
+              echo "FATAL: $cmd failed inside the image: $out"
+              "$PODMAN" rm -f bsmoke; exit 1; }
+            case "$out" in
+              *"$want"*) echo "tool OK: $cmd -> $out" ;;
+              *) echo "FATAL: $cmd printed '$out', expected '$want'"
+                 "$PODMAN" rm -f bsmoke; exit 1 ;;
+            esac
+          done
+          # The tools deliberately NOT here. If one appears, a package crept
+          # back in and the inclusion rule in config.scm is no longer true.
+          #
+          # `pip` and `pip3` are NOT in this list on purpose: they ship inside
+          # the `python` package itself (profile/bin/pip3 is a symlink into
+          # python-3.12.12/bin), so while `python` is installed they exist no
+          # matter what. What we control is the separate `python-pip` and
+          # `python-virtualenv` packages; `virtualenv` is the honest probe for
+          # those, because it only arrives with python-virtualenv.
+          for absent in virtualenv cmake pnpm cargo go dotnet; do
+            if "$PODMAN" exec bsmoke /bin/sh -lc "command -v $absent" >/dev/null 2>&1; then
+              echo "FATAL: $absent is present but the recipe excludes it"
+              "$PODMAN" rm -f bsmoke; exit 1
+            fi
+          done
+          echo "excluded tools absent: OK (virtualenv/cmake/pnpm/cargo/go/dotnet)"
           "$PODMAN" stop bsmoke && "$PODMAN" rm bsmoke
-          echo "=== bootstrap image verified: injected + boots + guix works ==="
+          echo "=== bootstrap image verified: injected + boots + guix works + toolchain present ==="
 
       - name: Log in to GHCR
         run: |

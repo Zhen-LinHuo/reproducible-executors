@@ -29,3 +29,6 @@ AGENTS.local.md
 # Python
 __pycache__/
 *.pyc
+
+# Build output
+/site
