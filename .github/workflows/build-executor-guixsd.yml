@@ -164,7 +164,9 @@ jobs:
           # a client looks like when it blocks on a socket nobody listens on.
           # Assert the socket and answer a client call, so a broken daemon fails
           # here in seconds instead of stalling the Build step.
-          for i in $(seq 1 60); do
+          # Bash arithmetic, not `seq`: this image's PATH is the Guix profile
+          # only, and seq/stdbuf are not in it (both died here once).
+          for ((i=0; i<60; i++)); do
             [ -S /var/guix/daemon-socket/socket ] && break
             sleep 1
           done
@@ -268,19 +270,22 @@ jobs:
           # alone cannot explain a hang. Tail the daemon log alongside it: the
           # daemon is where a stuck substitute or a build that cannot start
           # says so.
-          ( for i in $(seq 1 240); do
+          ( for ((i=1; i<=240; i++)); do
               sleep 15
               [ -f /tmp/daemon.log ] || continue
-              echo "--- daemon.log (${i}0s) ---"
+              echo "--- daemon.log (${i}*15s) ---"
               tail -5 /tmp/daemon.log
             done ) &
           TAILER=$!
+          # No stdbuf: it is absent here. awk with fflush() is enough to keep
+          # the stream unbuffered, and a timestamp per line makes a stall read
+          # as a stall instead of as silence.
           $G time-machine \
             -C .guix/channels.scm \
             --substitute-urls="$SUBS" -- \
             system image -t docker \
             executor/guixsd/config.scm 2>&1 \
-          | stdbuf -oL awk '{ print strftime("[%H:%M:%S] "), $0; fflush() }' \
+          | awk '{ print strftime("[%H:%M:%S] "), $0; fflush() }' \
           | tee /tmp/build.log
           RC=${PIPESTATUS[0]}
           kill "$TAILER" 2>/dev/null || true
