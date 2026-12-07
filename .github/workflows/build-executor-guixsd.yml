@@ -299,7 +299,10 @@ jobs:
             exit "$RC"
           fi
           # The store path is the last line of a successful `system image`.
-          STORE_PATH=$(tail -1 /tmp/build.log)
+          # Strip the timestamp this step prefixes onto every line (the awk
+          # tee stage) before using it as a path: a "[HH:MM:SS]  /gnu/store/..."
+          # line is a log line, not a filename.
+          STORE_PATH=$(tail -1 /tmp/build.log | sed 's/^\[[0-9:]*\][[:space:]]*//')
           echo "store path: $STORE_PATH"
           # The store item IS the gzipped docker tarball (~867 MB).
           [ -f "$STORE_PATH" ] || { echo "FATAL: store path is not a file: '$STORE_PATH'"; exit 1; }
