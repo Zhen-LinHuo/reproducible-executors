@@ -27,7 +27,7 @@ There is exactly **one image**: `executor-guixsd`.
 
 ```
 ghcr.io/zhen-linhuo/reproducible-executors/executor-guixsd:latest
-ghcr.io/zhen-linhuo/reproducible-executors/executor-guixsd:v0.2.0
+ghcr.io/zhen-linhuo/reproducible-executors/executor-guixsd:v0.2.3
 ghcr.io/zhen-linhuo/reproducible-executors/executor-guixsd:sha-<commit>
 ```
 

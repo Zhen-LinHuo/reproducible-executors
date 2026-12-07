@@ -39,7 +39,7 @@ jobs:
     container:
       # Pinned to the image this repository builds: the docs are built by the
       # thing they document. Bump the tag together with VERSION.
-      image: ghcr.io/zhen-linhuo/reproducible-executors/executor-guixsd:v0.2.2
+      image: ghcr.io/zhen-linhuo/reproducible-executors/executor-guixsd:v0.2.3
       options: --privileged
     steps:
       - name: put the system profile on PATH (must precede checkout)
@@ -114,7 +114,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/zhen-linhuo/reproducible-executors/executor-guixsd:v0.2.2
+      image: ghcr.io/zhen-linhuo/reproducible-executors/executor-guixsd:v0.2.3
       options: --privileged
     steps:
       - name: put the system profile on PATH (must precede checkout)
