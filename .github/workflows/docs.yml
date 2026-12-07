@@ -41,10 +41,6 @@ jobs:
       # thing they document. Bump the tag together with VERSION.
       image: ghcr.io/zhen-linhuo/reproducible-executors/executor-guixsd:v0.2.2
       options: --privileged
-    env:
-      # The image's tools live in the Guix profile; the default PATH is
-      # /usr/local/sbin:...:/bin, which holds only inject.py's 35 /bin links.
-      PATH: /run/current-system/profile/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     steps:
       - name: put the system profile on PATH (must precede checkout)
         run: echo "/run/current-system/profile/bin" >> "$GITHUB_PATH"
@@ -120,10 +116,6 @@ jobs:
     container:
       image: ghcr.io/zhen-linhuo/reproducible-executors/executor-guixsd:v0.2.2
       options: --privileged
-    env:
-      # The image's tools live in the Guix profile; the default PATH is
-      # /usr/local/sbin:...:/bin, which holds only inject.py's 35 /bin links.
-      PATH: /run/current-system/profile/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     steps:
       - name: put the system profile on PATH (must precede checkout)
         run: echo "/run/current-system/profile/bin" >> "$GITHUB_PATH"

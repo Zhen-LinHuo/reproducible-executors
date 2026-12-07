@@ -70,16 +70,32 @@ jobs:
       # /run/current-system symlink there at boot) and /tmp writable
       # (TMPDIR for builds). Podman's default tmpfs mounts cover both.
     env:
-      # The image's tools live in the Guix system profile, and the container's
-      # default PATH is /usr/local/sbin:...:/bin — which holds ONLY the tools
-      # inject.py links into /bin (35 of them: tail, tee, sleep, sed, awk...).
-      # Everything else Guix installs is invisible until the profile is on
-      # PATH: diff, cmp, seq, dirname, basename, patch, make, uv, gh, gcc.
-      # Two separate failures were both this: `seq: command not found` and
-      # `diff: command not found`. Set it once at job level rather than
-      # rediscovering it per step.
-      PATH: /run/current-system/profile/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      # NOTES on ordering, both learned the hard way:
+      #
+      # 1. The Guix profile must be on PATH for anything Guix installs (diff,
+      #    cmp, seq, dirname, patch, make, uv, gh, gcc); the container's default
+      #    PATH is /usr/local/sbin:...:/bin, and /bin holds only the 35 tools
+      #    inject.py links there.
+      # 2. Once it is, `actions/checkout` also resolves Guix's git — which then
+      #    needs Guix's CA bundle, because SSL_CERT_FILE is not set yet at that
+      #    point. Setting the CA variables BEFORE checkout is what makes the
+      #    two compatible (this is the shape gradus's docs.yml uses, verified
+      #    green three times).
+      SSL_CERT_FILE: /run/current-system/profile/etc/ssl/certs/ca-certificates.crt
+      SSL_CERT_DIR: /run/current-system/profile/etc/ssl/certs
+      CURL_CA_BUNDLE: /run/current-system/profile/etc/ssl/certs/ca-certificates.crt
+      GIT_SSL_CAINFO: /run/current-system/profile/etc/ssl/certs/ca-certificates.crt
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
     steps:
+      - name: put the system profile on PATH (must precede checkout)
+        # Same shape as gradus's docs.yml, which is green three times over.
+        # The CA variables are job-level env above; this is the half that makes
+        # the Guix tools — diff, cmp, seq, patch, make, uv, gh, gcc — visible
+        # at all. /bin alone has only inject.py's 35 links.
+        run: echo "/run/current-system/profile/bin" >> "$GITHUB_PATH"
+
       - name: Checkout
         uses: actions/checkout@v4
 
