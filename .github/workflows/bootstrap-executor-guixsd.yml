@@ -339,13 +339,17 @@ jobs:
                  podman rm -f tc-smoke; exit 1 ;;
             esac
           done
-          for absent in pip pip3 virtualenv cmake pnpm cargo go dotnet; do
+          # pip/pip3 are excluded from this probe deliberately: they ship
+          # inside the `python` package (profile/bin/pip3 links into
+          # python-3.x/bin), so they exist whenever python does. virtualenv is
+          # the honest probe for the python-virtualenv package we dropped.
+          for absent in virtualenv cmake pnpm cargo go dotnet; do
             if podman exec tc-smoke /bin/sh -lc "command -v $absent" >/dev/null 2>&1; then
               echo "FATAL: $absent is present but the recipe excludes it"
               podman rm -f tc-smoke; exit 1
             fi
           done
-          echo "excluded tools absent: OK (pip/pip3/virtualenv/cmake/pnpm/cargo/go/dotnet)"
+          echo "excluded tools absent: OK (virtualenv/cmake/pnpm/cargo/go/dotnet)"
           podman stop tc-smoke && podman rm tc-smoke
           echo "=== job toolchain verified ==="
 

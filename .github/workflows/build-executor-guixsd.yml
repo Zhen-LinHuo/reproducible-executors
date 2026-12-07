@@ -459,13 +459,20 @@ jobs:
           done
           # The tools deliberately NOT here. If one appears, a package crept
           # back in and the inclusion rule in config.scm is no longer true.
-          for absent in pip pip3 virtualenv cmake pnpm cargo go dotnet; do
+          #
+          # `pip` and `pip3` are NOT in this list on purpose: they ship inside
+          # the `python` package itself (profile/bin/pip3 is a symlink into
+          # python-3.12.12/bin), so while `python` is installed they exist no
+          # matter what. What we control is the separate `python-pip` and
+          # `python-virtualenv` packages; `virtualenv` is the honest probe for
+          # those, because it only arrives with python-virtualenv.
+          for absent in virtualenv cmake pnpm cargo go dotnet; do
             if "$PODMAN" exec bsmoke /bin/sh -lc "command -v $absent" >/dev/null 2>&1; then
               echo "FATAL: $absent is present but the recipe excludes it"
               "$PODMAN" rm -f bsmoke; exit 1
             fi
           done
-          echo "excluded tools absent: OK (pip/pip3/virtualenv/cmake/pnpm/cargo/go/dotnet)"
+          echo "excluded tools absent: OK (virtualenv/cmake/pnpm/cargo/go/dotnet)"
           "$PODMAN" stop bsmoke && "$PODMAN" rm bsmoke
           echo "=== bootstrap image verified: injected + boots + guix works + toolchain present ==="
 
