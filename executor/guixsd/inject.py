@@ -346,7 +346,15 @@ def main() -> None:
     cfg["created"] = FIXED_DATE
     cfg["config"] = {
         "Env": [
-            "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            # /run/current-system/profile/bin FIRST. Everything a Guix System
+            # installs lives there — make, uv, gh, gcc, jq, rg, the autotools —
+            # and the OS profile directory is where `guix system` puts them.
+            # Without it only the 35 tools this script links into /bin are
+            # reachable, which is exactly how `make: command not found` appeared
+            # inside a freshly built image that declared make in config.scm.
+            # The previous value named only the FHS directories.
+            "PATH=/run/current-system/profile/bin:"
+            "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
             "container=podman",
             "LD_LIBRARY_PATH=%s/lib" % gcc_dir,
         ],
