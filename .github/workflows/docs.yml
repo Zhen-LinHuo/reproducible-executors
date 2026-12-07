@@ -85,7 +85,7 @@ jobs:
             --build-users-group=guixbuild \
             --substitute-urls="https://bordeaux.guix.gnu.org https://ci.guix.gnu.org" \
             </dev/null >/var/log/guix-daemon.log 2>&1 &
-          for i in $(seq 1 60); do
+          for ((i=0; i<60; i++)); do
             [ -S /var/guix/daemon-socket/socket ] && break
             sleep 1
           done
@@ -158,7 +158,7 @@ jobs:
             --build-users-group=guixbuild \
             --substitute-urls="https://bordeaux.guix.gnu.org https://ci.guix.gnu.org" \
             </dev/null >/var/log/guix-daemon.log 2>&1 &
-          for i in $(seq 1 60); do
+          for ((i=0; i<60; i++)); do
             [ -S /var/guix/daemon-socket/socket ] && break
             sleep 1
           done
