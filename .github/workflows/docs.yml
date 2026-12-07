@@ -20,7 +20,8 @@ on:
       - 'mkdocs.yml'
       - 'guix.scm'
       - 'Makefile'
-      - 'executor/guixsd/config.scm'   # docs/toolchain.md is generated from it
+      - 'executor/guixsd/config.scm'              # docs/toolchain.md is generated from it
+      - 'executor/guixsd/report-toolchain.scm'    # ...by this, so a change here changes the page
       - '.github/workflows/docs.yml'
   pull_request:
     branches: [master]
