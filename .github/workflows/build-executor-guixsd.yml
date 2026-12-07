@@ -159,6 +159,24 @@ jobs:
             cat /tmp/daemon.log
             exit 1
           fi
+          # A live PID is not a working daemon. The unexplained hang (36 minutes,
+          # zero output, and not one `substitute:` line from the client) is what
+          # a client looks like when it blocks on a socket nobody listens on.
+          # Assert the socket and answer a client call, so a broken daemon fails
+          # here in seconds instead of stalling the Build step.
+          for i in $(seq 1 60); do
+            [ -S /var/guix/daemon-socket/socket ] && break
+            sleep 1
+          done
+          if [ ! -S /var/guix/daemon-socket/socket ]; then
+            echo "FATAL: daemon socket absent after 60s"
+            echo "=== daemon.log ==="; cat /tmp/daemon.log; echo "=== end ==="
+            exit 1
+          fi
+          echo "daemon socket: present"
+          /run/current-system/profile/bin/guix --version >/dev/null \
+            || { echo "FATAL: guix cannot talk to the daemon"; cat /tmp/daemon.log; exit 1; }
+          echo "daemon answers a client call"
 
       - name: Authorize substitutes + generate daemon keypair
         # Stage 1 runs these in "Install Guix" (both REQUIRED, see
@@ -239,12 +257,33 @@ jobs:
           # died; /tmp/daemon.log says WHY (this is the diagnostic the earlier
           # runs structurally could not produce).
           set +e
+          # Tee rather than redirect: a step that says nothing for twenty
+          # minutes is indistinguishable from a hung step, and that is exactly
+          # how this build was read once — the output was in /tmp/build.log
+          # while the live log showed a single line. Keep the file (the store
+          # path is its last line) AND stream it, with timestamps so a stall
+          # is visible as a stall.
+          #
+          # A client blocked on the daemon writes NOTHING, so the build output
+          # alone cannot explain a hang. Tail the daemon log alongside it: the
+          # daemon is where a stuck substitute or a build that cannot start
+          # says so.
+          ( for i in $(seq 1 240); do
+              sleep 15
+              [ -f /tmp/daemon.log ] || continue
+              echo "--- daemon.log (${i}0s) ---"
+              tail -5 /tmp/daemon.log
+            done ) &
+          TAILER=$!
           $G time-machine \
             -C .guix/channels.scm \
             --substitute-urls="$SUBS" -- \
             system image -t docker \
-            executor/guixsd/config.scm > /tmp/build.log 2>&1
-          RC=$?
+            executor/guixsd/config.scm 2>&1 \
+          | stdbuf -oL awk '{ print strftime("[%H:%M:%S] "), $0; fflush() }' \
+          | tee /tmp/build.log
+          RC=${PIPESTATUS[0]}
+          kill "$TAILER" 2>/dev/null || true
           set -e
           echo "=== build.log tail ==="
           tail -40 /tmp/build.log
