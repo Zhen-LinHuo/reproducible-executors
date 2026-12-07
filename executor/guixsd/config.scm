@@ -39,7 +39,28 @@
                %base-user-accounts))
 
   ;; Job toolchain (mirrors manifest.scm — keep both in sync).
-  ;; specification->package avoids per-package module imports.
+  ;;
+  ;; Inclusion rule — this image is a PUBLIC artefact, so everything it
+  ;; resolves must come from official Guix: a channel we do not own keeps the
+  ;; dependency chain publishable, and keeps any non-public repository out of
+  ;; a public build. A tool that only lives in capsa (pnpm is the one) is NOT
+  ;; baked in here; the project that needs it declares the channel itself.
+  ;;
+  ;; Language policy — a language enters only when its usual dependency
+  ;; resolution is something Guix itself completes. Three do:
+  ;;   C/C++   gcc-toolchain — Guix is the package manager; nothing else needed
+  ;;   Python  python + uv   — Guix carries the common stack (torch, gymnasium,
+  ;;                           numpy, pandas, matplotlib) but not the deep ML
+  ;;                           trees, which is what uv's uv.lock pins
+  ;;   Node    node          — Guix carries the node build system and node
+  ;;                           itself ships npm/npx/corepack; a project wanting
+  ;;                           pnpm declares capsa and gets a pinned ELF binary
+  ;; Deliberately absent: rust, go, java, ruby, php, dotnet (project-declared),
+  ;; and cmake (Guix + make covers the build).
+  ;;
+  ;; specification->package resolves each name by string against the imported
+  ;; module set, so adding a package here needs no use-package-modules change;
+  ;; only a bare variable reference (special-files) does.
   (packages
    (append
     (map specification->package
@@ -48,21 +69,47 @@
            "git-lfs"
 
            ;; === Python ===
+           ;; Interpreter only. No pip, no virtualenv: uv is the one supported
+           ;; way to lock a Python environment, and a second installer in the
+           ;; image is a second, unlocked path to depend on by accident.
            "python"
-           "python-virtualenv"
-           "python-pip"
+           "uv"
 
-           ;; === CI runner runtime (the GitHub runner itself) ===
-           "bash"
+           ;; === Node ===
            "node"
-           "gcc"   ; libstdc++ / libgcc_s — 宿主 externals node 的动态依赖
+
+           ;; === C/C++ ===
+           ;; The full toolchain (cc/c++ wrappers, libc headers, ld), not the
+           ;; bare "gcc" package, which only supplied libstdc++/libgcc_s for
+           ;; the host's external node. Without the wrappers `./configure`
+           ;; cannot find a compiler.
+           "gcc-toolchain"
+           "pkg-config"
 
            ;; === Guix essentials (guix shell inside jobs) ===
            "guile"
            "guix"
 
-           ;; === Build tools ===
-           "pkg-config"
+           ;; === Automation driver ===
+           ;; The fleet convention is that guix locks the environment and a
+           ;; Makefile defines the steps. make was absent from %base-packages,
+           ;; so until now every project had to resolve its own profile just
+           ;; to run its own Makefile.
+           "make"
+
+           ;; === CI tooling ===
+           "jq"          ; reading JSON out of APIs and action payloads
+           "github-cli"  ; gh: releases, PRs, API calls in CI steps
+           "ripgrep"     ; rg: text search in scripts and gates
+           "openssh"     ; ssh/ssh-keygen: deploy steps and key handling
+           "rsync"       ; publishing and mirroring
+           "shellcheck"  ; static checking of the shell a gate runs
+           "autoconf"    ; ./configure for C projects
+           "automake"
+           "libtool"
+
+           ;; === CI runner runtime (the GitHub runner itself) ===
+           "bash"
            "which"   ; /bin/which — special-files declares the link (config.scm:141)
                      ; and Verify probes it. Was a DEAD declaration: not in this
                      ; field → no store item → SPG fails (gate caught it).
@@ -80,8 +127,8 @@
            ;; image operations + HTTP upload — no nested container run needed.
            "podman"
 
-           ;; nss-certs, make, gzip, xz, zstd, coreutils, grep, sed, gawk,
-           ;; findutils omitted — already in %base-packages (conflict if listed).
+           ;; nss-certs, gzip, xz, zstd, coreutils, grep, sed, gawk, findutils
+           ;; omitted — already in %base-packages (conflict if listed).
            ))
     %base-packages))
 

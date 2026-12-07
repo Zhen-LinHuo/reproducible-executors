@@ -1,25 +1,28 @@
-;;; Guix manifest for CI job executor toolchain.
+;;; Guix manifest for the CI job executor toolchain.
 ;;;
-;;; This defines what tools are available inside CI jobs when using
-;;; this executor image. Loaded via `guix shell -m manifest.scm` or
-;;; baked into the image at build time.
+;;; Kept in lockstep with executor/guixsd/config.scm: config.scm bakes this set
+;;; into the image, this file expresses the same set for a local
+;;; `guix shell -m manifest.scm`. Change one, change the other — the two drifted
+;;; once already (this file carried "make" while config.scm, which decides the
+;;; image, did not).
 ;;;
-;;; Scope: .NET + Python + Guix essentials for MARL project CI.
-;;; Add/remove packages based on project needs.
+;;; Inclusion rule — the image is a PUBLIC artefact, so every package here must
+;;; exist in official Guix. A tool that only lives in a channel we own (pnpm,
+;;; in capsa) stays out; the project that needs it declares that channel.
+;;;
+;;; Language policy — a language belongs here only when Guix itself completes
+;;; that language's usual dependency resolution:
+;;;   C/C++   gcc-toolchain: Guix IS the package manager, so nothing else
+;;;   Python  python + uv:   Guix carries the common stack (torch, gymnasium,
+;;;                          numpy, pandas, matplotlib); uv pins the deep ML
+;;;                          trees Guix does not package
+;;;   Node    node:          Guix carries the build system; node ships
+;;;                          npm/npx/corepack, so no extra manager is needed
+;;; Not here, on purpose: rust, go, java, ruby, php, dotnet (each project
+;;; declares its own), cmake (Guix + make covers the build), pip and
+;;; virtualenv (uv is the single supported way to lock a Python environment).
 
-(use-modules (gnu packages)
-             (gnu packages version-control)
-             (gnu packages python)
-             (gnu packages python-xyz)
-             (gnu packages guile)
-             (gnu packages bash)
-             (gnu packages base)
-             (gnu packages curl)
-             (gnu packages wget)
-             (gnu packages compression)
-             (gnu packages linux)
-             (gnu packages tls)
-             (gnu packages pkg-config))
+(use-modules (gnu packages))
 
 (specifications->manifest
  '(
@@ -27,39 +30,43 @@
    "git"
    "git-lfs"
 
-
-   ;; === Python (for data pipeline) ===
+   ;; === Python ===
    "python"
-   "python-virtualenv"
-   "python-pip"
+   "uv"
 
-   ;; === CI runner runtime (the GitHub runner itself, NOT our code) =======
-   ;; Exhaustive from the runner's own behaviour, verified against run
-   ;; 38903972719 logs (its container probes are hard-coded):
-   ;;   sh  - runner probes the OS via `docker exec ... sh -c "cat /etc/*release"`
-   ;;       and executes every `run:` block through a shell. NOTE: there is
-   ;;       no package called "sh" in Guix; bash supplies /bin/sh, so listing
-   ;;       bash alone covers both roles (verified: guix show sh -> not a
-   ;;       package, guix show bash -> 5.2.37).
-   ;;   bash - GitHub's default shell for `run:` blocks is `bash -e {0}`.
-   ;;   node - runs the JS actions (actions/checkout, actions/cache,
-   ;;       docker/login-action); also the runner's own language.
-   ;; Our own workflow commands (cat/cp/curl/grep/head/ls/readlink/sed/
-   ;; seq/sleep/tail/tr/which + guix/podman/gzip) are all covered by
-   ;; coreutils/grep/sed/gzip/guix already listed below — zero gap there.
-   "bash"                   ; /bin/sh + runner default shell
-   "node"                   ; Node.js 22 — JS actions + runner runtime
+   ;; === Node ===
+   "node"
+
+   ;; === C/C++ ===
+   "gcc-toolchain"
+   "pkg-config"
 
    ;; === Guix essentials (guix shell inside jobs) ===
-   "guile"                  ; Guix's Guile (for guix repl/debug)
-   "guix"                   ; guix CLI (for guix shell -m ...)
+   "guile"
+   "guix"
 
-   ;; === Build tools ===
+   ;; === Automation driver — guix locks the environment, make runs the steps ===
    "make"
-   "pkg-config"
+
+   ;; === CI tooling ===
+   "jq"          ; reading JSON out of APIs and action payloads
+   "github-cli"  ; gh: releases, PRs, API calls in CI steps
+   "ripgrep"     ; rg: text search in scripts and gates
+   "openssh"     ; ssh/ssh-keygen: deploy steps and key handling
+   "rsync"       ; publishing and mirroring
+   "shellcheck"  ; static checking of the shell a gate runs
+   "autoconf"    ; ./configure for C projects
+   "automake"
+   "libtool"
+
+   ;; === CI runner runtime (the GitHub runner itself, NOT our code) =======
+   ;; sh: there is no package called "sh" in Guix; bash supplies /bin/sh.
+   ;; bash: GitHub's default shell for `run:` blocks is `bash -e {0}`.
+   ;; node: runs the JS actions (checkout, cache, login) and the runner itself.
+   "bash"
    "which"
 
-   ;; === Networking (for downloads, NuGet, PyPI) ===
+   ;; === Networking (downloads, package indexes) ===
    "curl"
    "wget"
    "nss-certs"
@@ -70,13 +77,14 @@
    "xz"
    "zstd"
 
-   ;; === Core utilities (usually in base, but explicit) ===
+   ;; === Core utilities (in the OS base already; listed so that a local
+   ;;     `guix shell -m` matches the image) ===
    "coreutils"
    "grep"
    "sed"
    "gawk"
    "findutils"
 
-   ;; === Optional: Godot (uncomment if CI runs Godot tests) ===
-   ;; "godot"                ; ~1.2 GB, enable only if needed
+   ;; === Container runtime ===
+   "podman"
    ))

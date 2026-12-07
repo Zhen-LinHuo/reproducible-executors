@@ -7,7 +7,7 @@
 # setup here.
 #
 # Triggers
-#   - push to main touching executor/**, .guix/** or this file — the normal path
+#   - push to master touching executor/**, .guix/** or this file — the normal path
 #   - workflow_run after a successful bootstrap-executor — after bootstrapping or
 #     recovery, immediately prove the fresh image can rebuild itself
 #   - workflow_dispatch — manual rebuild / version bumps
@@ -22,7 +22,7 @@ name: build-executor-guixsd
 
 on:
   push:
-    branches: [main]
+    branches: [master]
     paths:
       - 'executor/**'
       - '.guix/**'                                # channel pins change the build
@@ -31,7 +31,7 @@ on:
     # After a bootstrap or a recovery run, rebuild the fresh image with itself.
     workflows: [bootstrap-executor-guixsd]
     types: [completed]
-    branches: [main]
+    branches: [master]
   workflow_dispatch:  # manual rebuild / version bumps
 
 permissions:
@@ -281,6 +281,20 @@ jobs:
           echo "extracted $N special-files entries"
           [ "$N" -ge 30 ] || { echo "FATAL: extracted only $N entries (expected ~35)" >&2; exit 1; }
 
+      - name: Check docs/toolchain.md matches the recipe
+        # The document is generated from config.scm. Regenerate it here and
+        # fail if the committed copy differs: a hand-edited or stale table is
+        # how the "gcc" vs "gcc-toolchain" and "make" drifts happened.
+        run: |
+          /run/current-system/profile/bin/guix repl executor/guixsd/report-toolchain.scm \
+            > /tmp/toolchain.md
+          if ! diff -u docs/toolchain.md /tmp/toolchain.md; then
+            echo "FATAL: docs/toolchain.md is stale — regenerate it with:"
+            echo "  guix repl executor/guixsd/report-toolchain.scm > docs/toolchain.md"
+            exit 1
+          fi
+          echo "docs/toolchain.md: in sync with config.scm"
+
       - name: Inject special-files and /etc (shared pipeline)
         # The same executor/guixsd/inject.py stage 1 runs. Stage 2 runs INSIDE
         # the injected latest image, so tar/bash/grep/dirname are present (/bin
@@ -347,8 +361,54 @@ jobs:
             && echo "CA bundle present: OK" || { echo "FATAL: CA bundle missing/short"; "$PODMAN" rm -f bsmoke; exit 1; }
           "$PODMAN" exec bsmoke /bin/sh -c '[ "$(wc -l < /etc/services)" -gt 100 ]' \
             && echo "/etc/services present: OK" || { echo "FATAL: /etc/services missing"; "$PODMAN" rm -f bsmoke; exit 1; }
+          # The job toolchain. A missing tool here fails projects at their own
+          # CI time with an error that names the project, not the image, so
+          # assert each one now, at the place that can fix it.
+          # Every probe runs the tool, not merely `command -v`: a name on PATH
+          # that cannot execute is exactly what a mis-declared package looks
+          # like (see the "which" incident: declared, but not in packages).
+          for probe in \
+            "make --version|GNU Make" \
+            "guile --version|Guile" \
+            "guix --version|guix" \
+            "uv --version|uv" \
+            "node --version|v" \
+            "npm --version|." \
+            "gcc --version|gcc" \
+            "g++ --version|g++" \
+            "cc --version|cc" \
+            "jq --version|jq" \
+            "gh --version|gh" \
+            "rg --version|ripgrep" \
+            "ssh -V|OpenSSH" \
+            "rsync --version|rsync" \
+            "shellcheck --version|ShellCheck" \
+            "autoconf --version|autoconf" \
+            "automake --version|automake" \
+            "libtool --version|libtool" \
+          ; do
+            cmd=${probe%%|*}
+            want=${probe##*|}
+            out=$("$PODMAN" exec bsmoke /bin/sh -lc "$cmd" 2>&1 | head -1) || {
+              echo "FATAL: $cmd failed inside the image: $out"
+              "$PODMAN" rm -f bsmoke; exit 1; }
+            case "$out" in
+              *"$want"*) echo "tool OK: $cmd -> $out" ;;
+              *) echo "FATAL: $cmd printed '$out', expected '$want'"
+                 "$PODMAN" rm -f bsmoke; exit 1 ;;
+            esac
+          done
+          # The tools deliberately NOT here. If one appears, a package crept
+          # back in and the inclusion rule in config.scm is no longer true.
+          for absent in pip pip3 virtualenv cmake pnpm cargo go dotnet; do
+            if "$PODMAN" exec bsmoke /bin/sh -lc "command -v $absent" >/dev/null 2>&1; then
+              echo "FATAL: $absent is present but the recipe excludes it"
+              "$PODMAN" rm -f bsmoke; exit 1
+            fi
+          done
+          echo "excluded tools absent: OK (pip/pip3/virtualenv/cmake/pnpm/cargo/go/dotnet)"
           "$PODMAN" stop bsmoke && "$PODMAN" rm bsmoke
-          echo "=== bootstrap image verified: injected + boots + guix works ==="
+          echo "=== bootstrap image verified: injected + boots + guix works + toolchain present ==="
 
       - name: Log in to GHCR
         run: |
