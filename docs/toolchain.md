@@ -10,7 +10,7 @@ how to use the result is in [`using-it.md`](using-it.md).
 
 | Tool | Version | Summary |
 |:--|:--|:--|
-| `git` | 2.55.0 | Distributed version control system |
+| `git` | 2.54.0 | Distributed version control system |
 | `git-lfs` | 3.7.1 | Git extension for versioning large files |
 | `python` | 3.12.12 | High-level, dynamically-typed programming language |
 | `uv` | 0.10.12 | Python package and project manager written in Rust |
@@ -21,15 +21,15 @@ how to use the result is in [`using-it.md`](using-it.md).
 | `make` | 4.4.1 | Remake files automatically |
 | `jq` | 1.8.2 | Command-line JSON processor |
 | `github-cli` | 2.83.2 | GitHub's official command-line tool |
-| `ripgrep` | 15.2.0 | Line-oriented search tool and Rust successor to @command{grep} |
+| `ripgrep` | 15.1.0 | Line-oriented search tool and Rust successor to @command{grep} |
 | `openssh` | 10.5p1 | Client and server for the secure shell (ssh) protocol |
 | `rsync` | 3.5.1 | Remote (and local) file copying tool |
 | `shellcheck` | 0.10.0 | Static analysis for shell scripts |
 | `autoconf` | 2.72 | Create source code configuration scripts |
 | `automake` | 1.17 | Making GNU standards-compliant Makefiles |
 | `libtool` | 2.4.7 | Generic shared library support tools |
-| `curl` | 8.21.0 | Command line tool for transferring data with URL syntax |
-| `podman` | 6.1.4 | Manage containers, images, pods, and their volumes |
+| `curl` | 8.20.0 | Command line tool for transferring data with URL syntax |
+| `podman` | 6.1.3 | Manage containers, images, pods, and their volumes |
 
 The OS base set (`%base-packages`) is present as well: coreutils,
 grep, sed, gawk, findutils, tar, gzip, xz, zstd, and `bash` and

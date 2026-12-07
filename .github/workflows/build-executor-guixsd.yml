@@ -359,8 +359,13 @@ jobs:
         # fail if the committed copy differs: a hand-edited or stale table is
         # how the "gcc" vs "gcc-toolchain" and "make" drifts happened.
         run: |
-          /run/current-system/profile/bin/guix repl executor/guixsd/report-toolchain.scm \
-            > /tmp/toolchain.md
+          # time-machine, not the image's own guix: the document must describe
+          # the packages the PINNED channel resolves, which is what the image is
+          # built from. Plain `guix repl` here reported the executor image's
+          # built-in guix (1.5.0-6.64d4de2) while the build uses 1.5.0-7.5ceffb6,
+          # and the same drift showed up in git and ripgrep versions.
+          /run/current-system/profile/bin/guix time-machine -C .guix/channels.scm -- \
+            repl executor/guixsd/report-toolchain.scm > /tmp/toolchain.md
           if ! diff -u docs/toolchain.md /tmp/toolchain.md; then
             echo "FATAL: docs/toolchain.md is stale — regenerate it with:"
             echo "  guix repl executor/guixsd/report-toolchain.scm > docs/toolchain.md"

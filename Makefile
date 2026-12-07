@@ -19,17 +19,20 @@ site:
 # caused two drifts: a "gcc" that had become "gcc-toolchain", and a "make" that
 # was in manifest.scm but not in the file that decides the image.
 toolchain:
-	guix repl executor/guixsd/report-toolchain.scm > docs/toolchain.md
+	guix time-machine -C .guix/channels.scm -- \
+	  repl executor/guixsd/report-toolchain.scm > docs/toolchain.md
 
 # Gate: the committed document must equal what the recipe generates now.
 check-docs:
-	guix repl executor/guixsd/report-toolchain.scm > /tmp/toolchain.md
+	guix time-machine -C .guix/channels.scm -- \
+	  repl executor/guixsd/report-toolchain.scm > /tmp/toolchain.md
 	@diff -u docs/toolchain.md /tmp/toolchain.md \
 	  || { echo "docs/toolchain.md is stale — run 'make toolchain'"; exit 1; }
 	@echo "docs/toolchain.md: in sync with the recipe"
 
 check: check-docs
-	guix repl executor/guixsd/extract-special-files.scm > /tmp/special-files.tsv
+	guix time-machine -C .guix/channels.scm -- \
+	  repl executor/guixsd/extract-special-files.scm > /tmp/special-files.tsv
 	@n=$$(grep -vc '^#' /tmp/special-files.tsv || true); \
 	  echo "special-files: $$n entries"; \
 	  case "$$n" in ''|*[!0-9]*) echo "could not count special-files"; exit 1;; esac; \

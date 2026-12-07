@@ -64,15 +64,19 @@
 ;; instead: guix repl exposes it as %load-path's first entry only by luck, so
 ;; use the documented (dirname (current-filename)) shape.
 (define (repo-root)
-  (let* ((self (false-if-exception (canonicalize-path (current-filename))))
-         (dir (and self (dirname self))))
-    (if dir
-        ;; executor/guixsd/report-toolchain.scm → up two levels
-        (let ((root (dirname (dirname dir))))
-          (if (file-exists? (string-append root "/executor/guixsd/config.scm"))
-              root
-              #f))
-        #f)))
+  ;; Walk up from this file's directory until a directory that contains
+  ;; executor/guixsd/config.scm is found. Do not count levels: CI checks out at
+  ;; /__w/<repo>/<repo>, which is one level deeper than a local checkout, and a
+  ;; fixed number of dirname calls produced a path that does not exist there
+  ;; ("reproducible-executors/executor/..." inside the repo itself).
+  (define (up dir)
+    (and dir
+         (if (file-exists? (string-append dir "/executor/guixsd/config.scm"))
+             dir
+             (let ((parent (dirname dir)))
+               (and (not (string=? parent dir)) (up parent))))))
+  (let ((self (false-if-exception (canonicalize-path (current-filename)))))
+    (and self (up (dirname self)))))
 
 ;; guix repl leaves (command-line) as ("<script path>") — the script itself,
 ;; never our arguments. So the config path is argv minus the script name, and
