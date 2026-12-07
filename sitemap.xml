@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+    <url>
+         <loc>https://zhen-linhuo.github.io/reproducible-executors/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://zhen-linhuo.github.io/reproducible-executors/substitute-sources/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://zhen-linhuo.github.io/reproducible-executors/toolchain/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://zhen-linhuo.github.io/reproducible-executors/using-it/</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+</urlset>

@@ -1,0 +1,783 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A declarative, reproducible CI job executor image built with Guix System.">
+      
+      
+      
+      
+        <link rel="canonical" href="https://zhen-linhuo.github.io/reproducible-executors/using-it/">
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-7.3.6">
+    
+    
+      
+        <title>Using the image - Reproducible CI Executors</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.a57b2b03.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.3f5d1f46.min.css">
+        
+      
+    
+    
+    
+      
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,400,400i,700%7CRoboto+Mono&display=fallback">
+        <style>:root{--md-text-font-family:"Roboto";--md-code-font-family:"Roboto Mono"}</style>
+      
+    
+    
+    
+    
+      
+
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="" data-md-color-accent="">
+  
+    
+    <script>function __prefix(e){return new URL("..",location).pathname+"."+e}function __get(e,t=localStorage){return JSON.parse(t.getItem(__prefix(e)))}</script>
+    
+      <script>var palette=__get("__palette");if(null!==palette&&"object"==typeof palette.color)for(var key in palette.color)document.body.setAttribute("data-md-color-"+key,palette.color[key])</script>
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#using-this-image" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Reproducible CI Executors" class="md-header__button md-logo" aria-label="Reproducible CI Executors" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Reproducible CI Executors
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Using the image
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      <form class="md-header__option" data-md-component="palette">
+        
+          
+          
+          <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="" data-md-color-accent=""  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+          
+            <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69z"/></svg>
+            </label>
+          
+        
+          
+          
+          <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="" data-md-color-accent=""  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_2">
+          
+            <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12c0-2.42-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69z"/></svg>
+            </label>
+          
+        
+      </form>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5z"/></svg>
+      </label>
+      
+<div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5z"/></svg>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11h12z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" aria-label="Clear" tabindex="-1">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        
+<a href="https://github.com/Zhen-LinHuo/reproducible-executors" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Zhen-LinHuo/reproducible-executors
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Reproducible CI Executors" class="md-nav__button md-logo" aria-label="Reproducible CI Executors" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54z"/></svg>
+
+    </a>
+    Reproducible CI Executors
+  </label>
+  
+    <div class="md-nav__source">
+      
+<a href="https://github.com/Zhen-LinHuo/reproducible-executors" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Zhen-LinHuo/reproducible-executors
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+      
+
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        What this is
+      </a>
+    </li>
+  
+
+    
+      
+      
+      
+
+  
+  
+    
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" data-md-toggle="toc" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          Using the image
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        Using the image
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-image-is-a-job-environment-not-a-runner" class="md-nav__link">
+    The image is a job environment, not a runner
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#guix-locks-the-environment-make-defines-the-steps" class="md-nav__link">
+    Guix locks the environment; make defines the steps
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#languages" class="md-nav__link">
+    Languages
+  </a>
+  
+    <nav class="md-nav" aria-label="Languages">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#python-use-uv-not-pip" class="md-nav__link">
+    Python: use uv, not pip
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#node-npm-is-there-pnpm-is-a-channel-away" class="md-nav__link">
+    Node: npm is there, pnpm is a channel away
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#why-corepack-is-not-the-recommended-path" class="md-nav__link">
+    Why corepack is not the recommended path
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#building-inside-it" class="md-nav__link">
+    Building inside it
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-is-missing-and-what-to-do" class="md-nav__link">
+    What is missing, and what to do
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reporting-a-missing-tool" class="md-nav__link">
+    Reporting a missing tool
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+      
+
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../toolchain/" class="md-nav__link">
+        What is inside
+      </a>
+    </li>
+  
+
+    
+      
+      
+      
+
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../substitute-sources/" class="md-nav__link">
+        Substitutes
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-image-is-a-job-environment-not-a-runner" class="md-nav__link">
+    The image is a job environment, not a runner
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#guix-locks-the-environment-make-defines-the-steps" class="md-nav__link">
+    Guix locks the environment; make defines the steps
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#languages" class="md-nav__link">
+    Languages
+  </a>
+  
+    <nav class="md-nav" aria-label="Languages">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#python-use-uv-not-pip" class="md-nav__link">
+    Python: use uv, not pip
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#node-npm-is-there-pnpm-is-a-channel-away" class="md-nav__link">
+    Node: npm is there, pnpm is a channel away
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#why-corepack-is-not-the-recommended-path" class="md-nav__link">
+    Why corepack is not the recommended path
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#building-inside-it" class="md-nav__link">
+    Building inside it
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-is-missing-and-what-to-do" class="md-nav__link">
+    What is missing, and what to do
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reporting-a-missing-tool" class="md-nav__link">
+    Reporting a missing tool
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          <div class="md-content" data-md-component="content">
+            <article class="md-content__inner md-typeset">
+              
+                
+                  <a href="https://github.com/Zhen-LinHuo/reproducible-executors/edit/master/docs/using-it.md" title="Edit this page" class="md-content__button md-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20.71 7.04c.39-.39.39-1.04 0-1.41l-2.34-2.34c-.37-.39-1.02-.39-1.41 0l-1.84 1.83 3.75 3.75M3 17.25V21h3.75L17.81 9.93l-3.75-3.75L3 17.25z"/></svg>
+                  </a>
+                
+                
+                <h1 id="using-this-image">Using this image<a class="headerlink" href="#using-this-image" title="Permanent link">&para;</a></h1>
+<p>What it gives you, what it deliberately does not, and what to do about a
+missing tool. For the exact list of packages, see
+<a href="../toolchain/"><code>toolchain.md</code></a> — generated from the recipe, so it is never stale.</p>
+<h2 id="the-image-is-a-job-environment-not-a-runner">The image is a job environment, not a runner<a class="headerlink" href="#the-image-is-a-job-environment-not-a-runner" title="Permanent link">&para;</a></h2>
+<p><code>ghcr.io/zhen-linhuo/reproducible-executors/executor-guixsd</code> is the container a
+CI <strong>job</strong> runs in. It does not schedule anything and it registers nowhere. Use
+it as your job's <code>container:</code>, and every <code>run:</code> step executes inside it.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">jobs</span><span class="p">:</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">test</span><span class="p">:</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">runs-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ubuntu-latest</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="nt">container</span><span class="p">:</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">      </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/zhen-linhuo/reproducible-executors/executor-guixsd:v0.2.3</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">      </span><span class="nt">options</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">--privileged</span><span class="w">   </span><span class="c1"># see &quot;Building inside it&quot; below</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v4</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">put the system profile on PATH</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">echo &quot;/run/current-system/profile/bin&quot; &gt;&gt; &quot;$GITHUB_PATH&quot;</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">make check</span>
+</code></pre></div>
+<p>Two things are needed before anything else works, and both must happen <strong>before</strong>
+<code>actions/checkout</code> if you use it:</p>
+<ol>
+<li><strong><code>/run/current-system/profile/bin</code> on <code>PATH</code>.</strong> The image's tools live in
+   the Guix system profile, not in <code>/usr/bin</code>. Without this line <code>make</code>, <code>uv</code>
+   and <code>gh</code> are all "not found".</li>
+<li><strong>TLS trust and workspace ownership.</strong> Guix's own CA bundle is at
+   <code>/run/current-system/profile/etc/ssl/certs</code>; git and curl inside the image
+   need to be pointed at it, and git needs <code>safe.directory</code> because the
+   checkout belongs to a different uid than the one the container runs as.</li>
+</ol>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">TLS trust and workspace ownership (before checkout)</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">          </span><span class="no">{</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">            </span><span class="no">echo &quot;SSL_CERT_FILE=/run/current-system/profile/etc/ssl/certs/ca-certificates.crt&quot;</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">            </span><span class="no">echo &quot;SSL_CERT_DIR=/run/current-system/profile/etc/ssl/certs&quot;</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">            </span><span class="no">echo &quot;CURL_CA_BUNDLE=/run/current-system/profile/etc/ssl/certs/ca-certificates.crt&quot;</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">            </span><span class="no">echo &quot;GIT_SSL_CAINFO=/run/current-system/profile/etc/ssl/certs/ca-certificates.crt&quot;</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">            </span><span class="no">echo &quot;GIT_CONFIG_COUNT=1&quot;</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">            </span><span class="no">echo &quot;GIT_CONFIG_KEY_0=safe.directory&quot;</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">            </span><span class="no">echo &quot;GIT_CONFIG_VALUE_0=*&quot;</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">          </span><span class="no">} &gt;&gt; &quot;$GITHUB_ENV&quot;</span>
+</code></pre></div>
+<p>A complete, working example is <code>gradus</code>'s <code>.github/workflows/docs.yml</code>.</p>
+<h2 id="guix-locks-the-environment-make-defines-the-steps">Guix locks the environment; make defines the steps<a class="headerlink" href="#guix-locks-the-environment-make-defines-the-steps" title="Permanent link">&para;</a></h2>
+<p>The convention this image is built for: the project declares what it needs in a
+Guix file, <code>make</code> defines the steps, and CI runs <code>make</code>. The image supplies
+<code>guix</code>, <code>make</code>, <code>guile</code> and the rest of the runner's needs, so a project does
+not have to provision them itself.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>guix<span class="w"> </span>shell<span class="w"> </span>-m<span class="w"> </span>guix.scm<span class="w"> </span>--<span class="w"> </span>make<span class="w"> </span>check
+</code></pre></div>
+<p><code>make</code> is in the image. That is the entire reason it is there: before v0.2.3 it
+was not, so a project had to resolve its own profile just to run its own
+Makefile.</p>
+<h2 id="languages">Languages<a class="headerlink" href="#languages" title="Permanent link">&para;</a></h2>
+<p>The image carries a runtime for the three languages whose dependency
+resolution Guix itself completes:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Language</th>
+<th style="text-align: left;">In the image</th>
+<th style="text-align: left;">What to use for locked dependencies</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>C / C++</strong></td>
+<td style="text-align: left;"><code>gcc-toolchain</code>, <code>make</code>, <code>autoconf</code>, <code>automake</code>, <code>libtool</code>, <code>pkg-config</code></td>
+<td style="text-align: left;">Guix <em>is</em> the package manager — declare libraries in <code>guix.scm</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Python</strong></td>
+<td style="text-align: left;"><code>python</code>, <code>uv</code></td>
+<td style="text-align: left;"><code>uv.lock</code>, via <code>uv sync --locked</code> / <code>uv run --locked</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Node</strong></td>
+<td style="text-align: left;"><code>node</code> (ships <code>npm</code>, <code>npx</code>, <code>corepack</code>)</td>
+<td style="text-align: left;"><code>npm</code> with <code>package-lock.json</code>, or <code>pnpm</code> — see below</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Guile / Scheme</strong></td>
+<td style="text-align: left;"><code>guile</code>, <code>guix</code></td>
+<td style="text-align: left;"><code>channels.scm</code> and the manifest</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Everything else is the project's own decision</strong> and belongs in that project's
+<code>guix.scm</code> or <code>channels.scm</code>: Rust, Go, Java, Ruby, PHP, .NET. That is not a
+limitation to work around — it is what keeps this image small enough to pull
+quickly and honest about what it contains.</p>
+<h3 id="python-use-uv-not-pip">Python: use <code>uv</code>, not pip<a class="headerlink" href="#python-use-uv-not-pip" title="Permanent link">&para;</a></h3>
+<p>There is no <code>pip</code> and no <code>virtualenv</code> in the image. <code>uv</code> is the one supported
+way to lock a Python environment, and a second installer is a second, unlocked
+path to depend on by accident.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--group<span class="w"> </span>dev<span class="w">     </span><span class="c1"># install exactly what uv.lock says</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>uv<span class="w"> </span>run<span class="w"> </span>--locked<span class="w"> </span>pytest<span class="w">           </span><span class="c1"># run inside that environment</span>
+</code></pre></div>
+<p>If a project's manifest still lists <code>python-pip</code>, that is the project's
+choice — but note the failure mode it hides: <code>pip</code> falls back to whatever the
+host has on <code>PATH</code>, so the build can pass locally and fail in CI, or use a
+different version in each.</p>
+<h3 id="node-npm-is-there-pnpm-is-a-channel-away">Node: <code>npm</code> is there, <code>pnpm</code> is a channel away<a class="headerlink" href="#node-npm-is-there-pnpm-is-a-channel-away" title="Permanent link">&para;</a></h3>
+<p><code>node</code> ships <code>npm</code>, <code>npx</code> and <code>corepack</code>, so a project using <code>npm</code> with
+<code>package-lock.json</code> needs nothing extra.</p>
+<p><code>pnpm</code> is <strong>not</strong> in this image, because it is not in official Guix, and this
+image resolves only official Guix — that rule is what keeps a public build from
+depending on a repository we own. A project that wants <code>pnpm</code> declares the
+<code>capsa</code> channel itself and gets a version-pinned standalone binary from it:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1">;; the project&#39;s channels.scm, alongside %default-guix-channel</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="p">(</span><span class="nf">channel</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="p">(</span><span class="nf">name</span><span class="w"> </span><span class="ss">&#39;capsa</span><span class="p">)</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="p">(</span><span class="nf">url</span><span class="w"> </span><span class="s">&quot;https://github.com/Zhen-LinHuo/capsa&quot;</span><span class="p">)</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span><span class="p">(</span><span class="nf">commit</span><span class="w"> </span><span class="s">&quot;&lt;pinned commit&gt;&quot;</span><span class="p">)</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="p">(</span><span class="nf">introduction</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">   </span><span class="p">(</span><span class="nf">make-channel-introduction</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">    </span><span class="s">&quot;a35d5ddf0b14149a3f61a93347de3901d0600bb4&quot;</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">    </span><span class="p">(</span><span class="nf">openpgp-fingerprint</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">     </span><span class="s">&quot;B0F3 115E 1443 6730 10CE 9164 7C40 3CA2 E7B6 861C&quot;</span><span class="p">))))</span>
+</code></pre></div>
+<p>Then <code>guix shell -L &lt;capsa checkout&gt; ... -- make ...</code> brings <code>pnpm</code> in for that
+job only. The image stays generic; the project stays explicit.</p>
+<h3 id="why-corepack-is-not-the-recommended-path">Why <code>corepack</code> is not the recommended path<a class="headerlink" href="#why-corepack-is-not-the-recommended-path" title="Permanent link">&para;</a></h3>
+<p><code>corepack</code> resolves a package manager at run time from a registry, so the
+version a build actually uses is not pinned by the repository that invoked it.
+A standalone binary from a channel, or <code>npm ci</code> against a committed lockfile,
+is pinned. Prefer those.</p>
+<h2 id="building-inside-it">Building inside it<a class="headerlink" href="#building-inside-it" title="Permanent link">&para;</a></h2>
+<p>The image can build other images, which is how it rebuilds itself. That needs
+three things, and they are the reason for <code>--privileged</code> in the example above:</p>
+<ul>
+<li><strong><code>--privileged</code></strong> — <code>guix-daemon</code>'s build sandbox calls <code>clone(2)</code> with
+  <code>CLONE_NEWNS|CLONE_NEWPID</code>; GitHub's default seccomp profile blocks it. The
+  error it produces (<code>&amp;store-protocol-error ... clone: Operation not
+  permitted</code>) names the wrong thing and is easy to misread as a git problem.</li>
+<li><strong>A running daemon</strong> — the runner starts the container with <code>--entrypoint
+  tail</code>, so boot never happens and <code>guix-daemon</code> never starts. Start it in a
+  step; <code>/var/guix/daemon-socket/socket</code> is what to wait for.</li>
+<li><strong>Writable <code>/run</code> and <code>/tmp</code></strong> — activation creates <code>/run/current-system</code>,
+  and builds want <code>TMPDIR</code>.</li>
+</ul>
+<h2 id="what-is-missing-and-what-to-do">What is missing, and what to do<a class="headerlink" href="#what-is-missing-and-what-to-do" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Symptom</th>
+<th style="text-align: left;">Cause</th>
+<th style="text-align: left;">Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>make: command not found</code></td>
+<td style="text-align: left;">profile not on <code>PATH</code></td>
+<td style="text-align: left;">the <code>GITHUB_PATH</code> step above</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>command not found</code> for a tool you expected</td>
+<td style="text-align: left;">it is a base-set tool but nothing puts the profile on <code>PATH</code></td>
+<td style="text-align: left;">same</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>git: SSL certificate problem</code></td>
+<td style="text-align: left;">CA bundle not pointed at</td>
+<td style="text-align: left;">the <code>GITHUB_ENV</code> block above</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>detected dubious ownership</code></td>
+<td style="text-align: left;">checkout uid differs</td>
+<td style="text-align: left;"><code>safe.directory</code> above</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>clone: Operation not permitted</code></td>
+<td style="text-align: left;">seccomp, not git</td>
+<td style="text-align: left;"><code>--privileged</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>failed to connect to /var/guix/daemon-socket/socket</code></td>
+<td style="text-align: left;">daemon never started</td>
+<td style="text-align: left;">start it; wait for the socket</td>
+</tr>
+<tr>
+<td style="text-align: left;">a tool this image deliberately omits</td>
+<td style="text-align: left;">see <code>toolchain.md</code></td>
+<td style="text-align: left;">declare it in your project's <code>guix.scm</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="reporting-a-missing-tool">Reporting a missing tool<a class="headerlink" href="#reporting-a-missing-tool" title="Permanent link">&para;</a></h2>
+<p>If a tool is absent that most projects would need — and that official Guix
+carries — open an issue with the tool, the version, and what needs it. The
+inclusion rule is in <code>executor/guixsd/config.scm</code>, and a change to it should
+come with a change to that rule, not around it.</p>
+                
+              
+              
+                
+
+
+              
+            </article>
+          </div>
+        </div>
+        
+      </main>
+      
+        
+<footer class="md-footer">
+  
+    <nav class="md-footer__inner md-grid" aria-label="Footer">
+      
+        
+        <a href=".." class="md-footer__link md-footer__link--prev" aria-label="Previous: What this is" rel="prev">
+          <div class="md-footer__button md-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11h12z"/></svg>
+          </div>
+          <div class="md-footer__title">
+            <div class="md-ellipsis">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              What this is
+            </div>
+          </div>
+        </a>
+      
+      
+        
+        <a href="../toolchain/" class="md-footer__link md-footer__link--next" aria-label="Next: What is inside" rel="next">
+          <div class="md-footer__title">
+            <div class="md-ellipsis">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              What is inside
+            </div>
+          </div>
+          <div class="md-footer__button md-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11H4z"/></svg>
+          </div>
+        </a>
+      
+    </nav>
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-footer-copyright">
+        
+        
+          Made with
+          <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+            Material for MkDocs
+          </a>
+        
+        
+      </div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    <script id="__config" type="application/json">{"base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "content.code.copy", "search.suggest"], "search": "../assets/javascripts/workers/search.fcfe8b6d.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.config.lang": "en", "search.config.pipeline": "trimmer, stopWordFilter", "search.config.separator": "[\\s\\-]+", "search.placeholder": "Search", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version.title": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.b1047164.min.js"></script>
+      
+    
+  </body>
+</html>
