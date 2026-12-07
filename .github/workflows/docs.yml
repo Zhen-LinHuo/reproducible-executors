@@ -93,9 +93,13 @@ jobs:
 
       - name: gates
         # The generated toolchain page must match the recipe, and the recipe
-        # must still yield its special-files list. Both are cheap and both have
-        # caught real drift.
-        run: timeout 900 make check
+        # must still yield its special-files list. Both are cheap once the
+        # channel is resolved — but `guix time-machine` clones and authenticates
+        # the pinned channel on a cold cache, which alone ran past the previous
+        # 900-second cap and reported only "exit code 124". The cache key is the
+        # pin, so that cost is paid once and then skipped.
+        run: |
+          time timeout 2400 make check
 
       - name: build the site
         run: timeout 1800 guix shell -D -f guix.scm -- make site
